@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <title>Christmas Gift List</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gifts">
+<meta name="theme-color" content="#0f3d2e">
 <style>
 :root{--red:#c62828;--red-d:#9f1d1d;--green:#2e7d4f;--ink:#1f2a24;--muted:#66736b;--line:#e9e1d4;--paper:rgba(255,252,246,.96)}
 *{box-sizing:border-box}
@@ -36,6 +39,26 @@ h2{font-size:18px;margin:0 0 8px;color:var(--red-d)}
 footer{position:relative;z-index:1;text-align:center;color:#a9cdb9;font-size:13px;padding:14px 16px 28px}
 footer b{color:#fff;font-weight:600}
 </style>
+<script>
+(function(){
+  try{
+    var c=document.createElement("canvas");c.width=c.height=180;
+    var x=c.getContext("2d");
+    var g=x.createLinearGradient(0,0,0,180);g.addColorStop(0,"#1f6b4a");g.addColorStop(1,"#072219");
+    x.fillStyle=g;x.fillRect(0,0,180,180);
+    x.fillStyle="rgba(255,255,255,.85)";
+    [[20,24,3],[150,30,4],[34,60,2],[140,72,2.5],[164,120,3],[18,130,2.5],[100,14,2],[60,28,2]].forEach(function(p){x.beginPath();x.arc(p[0],p[1],p[2],0,7);x.fill()});
+    x.fillStyle="#c62828";x.fillRect(38,94,104,62);
+    x.fillStyle="#9f1d1d";x.fillRect(30,76,120,22);
+    x.fillStyle="#ffffff";x.fillRect(82,76,16,80);
+    x.strokeStyle="#ffffff";x.lineWidth=8;x.lineCap="round";
+    x.beginPath();x.ellipse(70,64,16,10,-0.5,0,7);x.stroke();
+    x.beginPath();x.ellipse(110,64,16,10,0.5,0,7);x.stroke();
+    var url=c.toDataURL("image/png");
+    ["apple-touch-icon","icon"].forEach(function(r){var l=document.createElement("link");l.rel=r;l.href=url;document.head.appendChild(l)});
+  }catch(e){}
+})();
+</script>
 </head>
 <body>
 <div id="snow" aria-hidden="true"></div>
@@ -116,52 +139,4 @@ function render() {
   const dl = $("people"); dl.textContent = "";
   order.forEach(n => { const o = document.createElement("option"); o.value = n; dl.appendChild(o); });
   order.forEach(name => {
-    const arr = groups[name].sort((a, b) => a.created - b.created);
-    const card = document.createElement("div"); card.className = "card person";
-    const h = document.createElement("h2");
-    h.textContent = name + "  (" + arr.filter(g => g.bought).length + "/" + arr.length + ")";
-    card.appendChild(h);
-    arr.forEach(g => {
-      const row = document.createElement("div"); row.className = "gift" + (g.bought ? " done" : "");
-      const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = g.bought;
-      cb.addEventListener("change", () => toggle(g, cb));
-      const t = document.createElement("div"); t.className = "t";
-      const b = document.createElement("b"); b.textContent = g.title; t.appendChild(b);
-      if (g.note) { const n = document.createElement("div"); n.className = "meta"; n.textContent = g.note; t.appendChild(n); }
-      if (g.bought) { const by = document.createElement("div"); by.className = "meta by"; by.textContent = "Bought by " + (g.boughtBy || "someone"); t.appendChild(by); }
-      const d = document.createElement("button"); d.className = "del"; d.textContent = "×";
-      d.addEventListener("click", () => {
-        if (d.dataset.sure) { deleteDoc(doc(db, "gifts", g.id)).catch(() => {}); }
-        else { d.dataset.sure = "1"; d.textContent = "Sure?"; setTimeout(() => { d.dataset.sure = ""; d.textContent = "×"; }, 2500); }
-      });
-      row.append(cb, t, d); card.appendChild(row);
-    });
-    list.appendChild(card);
-  });
-}
-
-function toggle(g, cb) {
-  const name = meEl.value.trim();
-  if (!g.bought && !name) { cb.checked = false; meEl.focus(); meEl.placeholder = "Enter your name first"; return; }
-  updateDoc(doc(db, "gifts", g.id), { bought: !g.bought, boughtBy: g.bought ? "" : name }).catch(() => { cb.checked = g.bought; });
-}
-
-$("addBtn").addEventListener("click", () => {
-  const who = $("who").value.trim(), what = $("what").value.trim();
-  if (!who || !what) return;
-  addDoc(col, { person: who, title: what, note: $("note").value.trim(), bought: false, boughtBy: "", created: Date.now() })
-    .then(() => { $("what").value = ""; $("note").value = ""; }).catch(() => {});
-});
-
-onSnapshot(col, snap => {
-  gifts = snap.docs.map(s => {
-    const x = s.data();
-    return { id: s.id, person: x.person || "Someone", title: x.title || "", note: x.note || "", bought: !!x.bought, boughtBy: x.boughtBy || "", created: x.created || 0 };
-  });
-  loaded = true; failed = false; render();
-}, () => { failed = true; render(); });
-
-render();
-</script>
-</body>
-</html>
+    const arr = groups[name].sort((a, b) => a.created - b
