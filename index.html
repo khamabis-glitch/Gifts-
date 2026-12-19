@@ -142,5 +142,54 @@ function render() {
   order.sort((a, b) => a.localeCompare(b));
   const dl = $("people"); dl.textContent = "";
   order.forEach(n => { const o = document.createElement("option"); o.value = n; dl.appendChild(o); });
-  order.forEach(name => {
-    const arr = groups[name].sort((a, b) => a.created - b
+    order.forEach(name => {
+    const arr = groups[name].sort((a, b) => a.created - b.created);
+    const card = document.createElement("div"); card.className = "card person";
+    const h = document.createElement("h2");
+    h.textContent = name + "  (" + arr.filter(g => g.bought).length + "/" + arr.length + ")";
+    card.appendChild(h);
+    arr.forEach(g => {
+      const row = document.createElement("div"); row.className = "gift" + (g.bought ? " done" : "");
+      const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = g.bought;
+      cb.addEventListener("change", () => toggle(g, cb));
+      const t = document.createElement("div"); t.className = "t";
+      const b = document.createElement("b"); b.textContent = g.title; t.appendChild(b);
+      if (g.note) { const n = document.createElement("div"); n.className = "meta"; n.textContent = g.note; t.appendChild(n); }
+      if (g.bought) { const by = document.createElement("div"); by.className = "meta by"; by.textContent = "Bought by " + (g.boughtBy || "someone"); t.appendChild(by); }
+      const d = document.createElement("button"); d.className = "del"; d.textContent = "×";
+      d.addEventListener("click", () => {
+        if (d.dataset.sure) { deleteDoc(doc(db, "gifts", g.id)).catch(() => {}); }
+        else { d.dataset.sure = "1"; d.textContent = "Sure?"; setTimeout(() => { d.dataset.sure = ""; d.textContent = "×"; }, 2500); }
+      });
+      row.append(cb, t, d); card.appendChild(row);
+    });
+    list.appendChild(card);
+  });
+}
+
+function toggle(g, cb) {
+  const name = meEl.value.trim();
+  if (!g.bought && !name) { cb.checked = false; meEl.focus(); meEl.placeholder = "Enter your name first"; return; }
+  updateDoc(doc(db, "gifts", g.id), { bought: !g.bought, boughtBy: g.bought ? "" : name }).catch(() => { cb.checked = g.bought; });
+}
+
+$("addBtn").addEventListener("click", () => {
+  const who = $("who").value.trim(), what = $("what").value.trim();
+  if (!who || !what) return;
+  addDoc(col, { person: who, title: what, note: $("note").value.trim(), bought: false, boughtBy: "", created: Date.now() })
+    .then(() => { $("what").value = ""; $("note").value = ""; }).catch(() => {});
+});
+
+onSnapshot(col, snap => {
+  gifts = snap.docs.map(s => {
+    const x = s.data();
+    return { id: s.id, person: x.person || "Someone", title: x.title || "", note: x.note || "", bought: !!x.bought, boughtBy: x.boughtBy || "", created: x.created || 0 };
+  });
+  loaded = true; failed = false; render();
+}, () => { failed = true; render(); });
+
+render();
+setTimeout(() => { if (!loaded) msg("Can't reach the database yet. Try Safari or another network."); }, 8000);
+</script>
+</body>
+</html>
